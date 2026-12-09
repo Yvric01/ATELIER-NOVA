@@ -3,7 +3,8 @@
  * Dossier technique PDF (généré dans le navigateur avec @react-pdf/renderer).
  * Chargé dynamiquement uniquement au moment de l'export.
  */
-import { Document, Image, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
+import { createContext, useContext } from "react";
+import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
 import type { TechPack } from "@/lib/ai/schemas";
 import type { DesignSpec } from "@/lib/design/spec";
 import { COMPONENT_LABELS, PLACEMENT_LABELS, POCKET_STYLE_LABELS } from "@/lib/design/spec";
@@ -21,6 +22,17 @@ const clean = (s: unknown) =>
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[^\u0000-ÿŒœ—…€•]/g, "");
+
+// Pas de césure automatique (règles anglaises, inadaptées au français et
+// source connue d'erreurs de mise en page) : les mots passent à la ligne entiers.
+Font.registerHyphenationCallback((word) => [word]);
+
+/**
+ * Mode « sûr » : mise en page simplifiée (sans éléments répétés sur chaque page,
+ * sans blocs insécables, sans espacement de lettres) utilisée en repli si le
+ * moteur PDF échoue sur la mise en page complète.
+ */
+const SafeMode = createContext(false);
 
 const INK = "#141414", MUTED = "#6b675e", LINE = "#d9d5cc", GOLD = "#a8875a";
 const s = StyleSheet.create({
@@ -47,14 +59,19 @@ function Badge({ v }: { v: string }) {
   const m = ST[v] ?? ST.estimated;
   return <Text style={[s.badge, { backgroundColor: m.bg, color: m.fg }]}>{clean(m.label)}</Text>;
 }
-function Table({ cols, rows }: { cols: { label: string; w: number; key: string; badge?: boolean }[]; rows: Record<string, unknown>[] }) {
+function Table({ cols: rawCols, rows }: { cols: { label: string; w: number; key: string; badge?: boolean }[]; rows: Record<string, unknown>[] }) {
+  const safe = useContext(SafeMode);
+  // Largeurs normalisées : leur somme ne dépasse jamais 100 %.
+  const total = rawCols.reduce((a, c) => a + c.w, 0);
+  const k = total > 100 ? 100 / total : 1;
+  const cols = rawCols.map((c) => ({ ...c, w: Math.floor(c.w * k * 10) / 10 }));
   return (
     <View>
-      <View style={[s.row, { borderBottomColor: INK }]} fixed>
+      <View style={[s.row, { borderBottomColor: INK }]} fixed={!safe}>
         {cols.map((c) => <Text key={c.key} style={[s.th, { width: `${c.w}%` }]}>{clean(c.label)}</Text>)}
       </View>
       {rows.map((r, i) => (
-        <View key={i} style={s.row} wrap={false}>
+        <View key={i} style={s.row} wrap={safe}>
           {cols.map((c) => (
             <View key={c.key} style={[s.td, { width: `${c.w}%` }]}>
               {c.badge ? <Badge v={String(r[c.key] ?? "estimated")} /> : <Text>{clean(r[c.key])}</Text>}
@@ -66,10 +83,11 @@ function Table({ cols, rows }: { cols: { label: string; w: number; key: string; 
   );
 }
 function List({ items, ordered }: { items: string[]; ordered?: boolean }) {
+  const safe = useContext(SafeMode);
   return (
     <View>
       {items.map((it, i) => (
-        <View key={i} style={{ flexDirection: "row", marginBottom: 2 }} wrap={false}>
+        <View key={i} style={{ flexDirection: "row", marginBottom: 2 }} wrap={safe}>
           <Text style={{ width: 16, color: MUTED }}>{ordered ? `${i + 1}.` : "•"}</Text>
           <Text style={{ flex: 1 }}>{clean(it)}</Text>
         </View>
@@ -79,6 +97,7 @@ function List({ items, ordered }: { items: string[]; ordered?: boolean }) {
 }
 
 function Header({ name, styleNumber, date }: { name: string; styleNumber: string; date: string }) {
+  if (useContext(SafeMode)) return null;
   return (
     <View style={s.header} fixed>
       <Text>{clean(`ATELIER NOVA — Dossier technique — ${name}`)}</Text>
@@ -87,6 +106,7 @@ function Header({ name, styleNumber, date }: { name: string; styleNumber: string
   );
 }
 function Footer() {
+  if (useContext(SafeMode)) return null;
   return (
     <View style={s.footer} fixed>
       <Text>{clean("Document de travail — ne remplace ni un patron industriel ni un prototype physique.")}</Text>
@@ -105,22 +125,24 @@ export interface PdfInput {
   back: string;
 }
 
-function TechpackDoc({ project, conceptTitle, versionLabel, tp, spec, front, back }: PdfInput) {
+function TechpackDoc({ project, conceptTitle, versionLabel, tp, spec, front, back, safe }: PdfInput & { safe: boolean }) {
   const date = new Date().toLocaleDateString("fr-FR", { dateStyle: "long" });
   const zones = describeZones(spec);
   return (
+    <SafeMode.Provider value={safe}>
     <Document title={clean(`Dossier technique — ${project.name}`)} author="Atelier Nova" creator="Atelier Nova">
       <Page size="A4" style={s.page}>
         <Header name={project.name} styleNumber={tp.styleNumber} date={date} />
-        <Text style={s.eyebrow}>Dossier technique · {clean(tp.styleNumber)}</Text>
+        <Text style={safe ? [s.eyebrow, { letterSpacing: 0 }] : s.eyebrow}>Dossier technique · {clean(tp.styleNumber)}</Text>
         <Text style={s.h1}>{clean(project.name)}</Text>
         <Text style={s.muted}>{clean(`${project.category} · ${project.season} · ${project.status}${conceptTitle ? ` · Concept « ${conceptTitle} »` : ""}${versionLabel ? ` · ${versionLabel}` : ""}`)}</Text>
-        <View style={{ flexDirection: "row", gap: 12, marginTop: 14 }}>
-          {[["Face", front], ["Dos", back]].map(([l, src]) => (
-            <View key={l} style={[s.box, { flex: 1, alignItems: "center" }]}>
+        <View style={{ flexDirection: "row", marginTop: 14 }}>
+          {[["Face", front], ["Dos", back]].map(([l, src], i) => (
+            <View key={l} style={[s.box, { flex: 1, alignItems: "center", marginLeft: i ? 12 : 0 }]}>
+              {/* Hauteur explicite : évite un calcul de proportions instable. */}
               {/* eslint-disable-next-line jsx-a11y/alt-text */}
-              <Image src={src} style={{ width: "100%", objectFit: "contain" }} />
-              <Text style={[s.muted, { fontSize: 7, marginTop: 2, letterSpacing: 1.4 }]}>{l.toUpperCase()} — DESSIN À PLAT</Text>
+              <Image src={src} style={{ width: "100%", height: 300, objectFit: "contain" }} />
+              <Text style={[s.muted, { fontSize: 7, marginTop: 2, letterSpacing: safe ? 0 : 1.4 }]}>{l.toUpperCase()} — DESSIN À PLAT</Text>
             </View>
           ))}
         </View>
@@ -181,7 +203,7 @@ function TechpackDoc({ project, conceptTitle, versionLabel, tp, spec, front, bac
         <List items={tp.labeling} />
         <Text style={s.h2}>Contrôles qualité</Text>
         <List items={tp.qualityChecks} />
-        <View style={s.warn} wrap={false}>
+        <View style={s.warn} wrap={safe || tp.toConfirmWithManufacturer.length > 12}>
           <Text style={{ fontFamily: "Helvetica-Bold", marginBottom: 3 }}>Points à confirmer avec le fabricant</Text>
           <List items={tp.toConfirmWithManufacturer} />
         </View>
@@ -191,9 +213,24 @@ function TechpackDoc({ project, conceptTitle, versionLabel, tp, spec, front, bac
         <Footer />
       </Page>
     </Document>
+    </SafeMode.Provider>
   );
 }
 
+/** Rendu brut dans un mode donné (exposé pour les tests). */
+export function renderTechpackPdf(input: PdfInput, safe: boolean): Promise<Blob> {
+  return pdf(<TechpackDoc {...input} safe={safe} />).toBlob();
+}
+
 export async function buildTechpackPdf(input: PdfInput): Promise<Blob> {
-  return pdf(<TechpackDoc {...input} />).toBlob();
+  try {
+    return await renderTechpackPdf(input, false);
+  } catch (e) {
+    console.warn("PDF : mise en page complète impossible, repli en mode simplifié", e);
+    try {
+      return await renderTechpackPdf(input, true);
+    } catch (e2) {
+      throw new Error(`Export PDF impossible (${(e2 as Error).message}). Le dossier reste consultable à l'écran.`);
+    }
+  }
 }
