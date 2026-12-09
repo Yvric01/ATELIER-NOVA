@@ -1,3 +1,9 @@
+-- Tests de sécurité RLS, sur un Postgres local jetable (jamais sur la production) :
+--   createdb nova_test
+--   psql -d nova_test -f supabase/tests/supabase_stub.sql      -- rôles, auth.uid(), storage simulés
+--   psql -d nova_test -f supabase/migrations/0001_studio_schema.sql
+--   psql -d nova_test -f supabase/migrations/0002_materials_seed.sql
+--   psql -d nova_test -f supabase/tests/rls_test.sql            -- affiche « RLS OK » si tout passe
 -- Scénario : admin A, collaborateur C (accès view au projet P1), intrus I (compte Auth sans adhésion),
 -- collaborateur révoqué R.
 \set ON_ERROR_STOP 1
