@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/* =============================================================================
+   ATELIER NOVA — identité visuelle
+   Studio sombre, éditorial : noir profond, gris chauds, accent champagne.
+   ============================================================================= */
+@theme {
+  --color-ink: #09090a;
+  --color-panel: #111113;
+  --color-panel-2: #17171a;
+  --color-panel-3: #1e1e22;
+  --color-line: #25252a;
+  --color-line-2: #34343a;
+  --color-fg: #ece9e2;
+  --color-muted: #9a978e;
+  --color-dim: #64625c;
+  --color-accent: #d6b98c;
+  --color-accent-2: #b89766;
+  --color-accent-ink: #1b150c;
+  --color-paper: #e9e7e2;
+  --color-ok: #8cc29a;
+  --color-warn: #e0ad66;
+  --color-danger: #e07a6b;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html { color-scheme: dark; }
+body {
+  background: var(--color-ink);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+
+/* Barres de défilement discrètes */
+* { scrollbar-width: thin; scrollbar-color: #2c2c32 transparent; }
+
+/* Grain subtil sur les grands fonds */
+.grain::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Planche de dessin à plat (fond papier) */
+.board {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.board-plain { background: var(--color-paper); }
+
+/* Éditeur : interactions sur le SVG */
+.nv-canvas [data-zone] .nv-hit { cursor: pointer; transition: filter .15s; }
+.nv-canvas [data-zone]:hover .nv-hit { filter: brightness(1.12); }
+.nv-canvas [data-component] { cursor: pointer; }
+.nv-canvas [data-component]:hover { filter: drop-shadow(0 0 2px rgba(214,185,140,.9)); }
+.nv-sel { animation: nv-dash 1.2s linear infinite; }
+@keyframes nv-dash { to { stroke-dashoffset: -20; } }
+.nv-flat svg { width: 100%; height: 100%; display: block; }
+
+@keyframes nv-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: nv-fade-up .45s var(--ease-out-soft) both; }
+@keyframes nv-shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,.02) 0%, rgba(255,255,255,.07) 50%, rgba(255,255,255,.02) 100%);
+  background-size: 800px 100%; animation: nv-shimmer 1.6s infinite linear;
+}
+
+/* Prose (réponses de l'IA) */
+.prose-nv p { margin: .5em 0; line-height: 1.6; }
+.prose-nv ul { margin: .4em 0; padding-left: 1.1em; list-style: disc; }
+.prose-nv ol { margin: .4em 0; padding-left: 1.2em; list-style: decimal; }
+.prose-nv li { margin: .2em 0; }
+.prose-nv strong { color: var(--color-fg); font-weight: 600; }
+.prose-nv h3, .prose-nv h4 { font-weight: 600; margin: .8em 0 .3em; }
+
+input[type="range"] { accent-color: var(--color-accent); }
+input[type="color"] { -webkit-appearance: none; appearance: none; border: none; padding: 0; background: none; cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255,255,255,.15); border-radius: 6px; }
