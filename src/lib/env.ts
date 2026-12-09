@@ -19,6 +19,19 @@ export const serverEnv = {
   anthropicModel: () => optional("ANTHROPIC_MODEL") ?? "claude-opus-5-5",
   imageProvider: () => (optional("IMAGE_PROVIDER") ?? "gemini") as "gemini" | "openai",
   geminiKey: () => optional("GEMINI_API_KEY"),
+  geminiTextModel: () => optional("GEMINI_TEXT_MODEL") ?? "gemini-flash-latest",
+  /**
+   * Fournisseur des fonctions IA texte/vision. TEXT_PROVIDER force le choix ;
+   * sinon Claude si sa clé est présente, puis Gemini (offre gratuite possible).
+   */
+  textProvider: (): "anthropic" | "gemini" | "none" => {
+    const forced = optional("TEXT_PROVIDER")?.toLowerCase();
+    if (forced === "gemini") return optional("GEMINI_API_KEY") ? "gemini" : "none";
+    if (forced === "anthropic") return optional("ANTHROPIC_API_KEY") ? "anthropic" : "none";
+    if (optional("ANTHROPIC_API_KEY")) return "anthropic";
+    if (optional("GEMINI_API_KEY")) return "gemini";
+    return "none";
+  },
   geminiImageModel: () => optional("GEMINI_IMAGE_MODEL") ?? "gemini-2.5-flash-image",
   openaiKey: () => optional("OPENAI_API_KEY"),
   openaiImageModel: () => optional("OPENAI_IMAGE_MODEL") ?? "gpt-image-1",
