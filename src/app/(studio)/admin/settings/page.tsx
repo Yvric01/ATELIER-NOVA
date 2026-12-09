@@ -35,7 +35,15 @@ export default async function SettingsPage() {
   const services: [string, boolean, string][] = [
     ["Supabase (base, authentification, stockage)", true, "Configuré"],
     ["Clé service Supabase (invitations)", hasAdminClient(), hasAdminClient() ? "Présente" : "Absente — invitations impossibles"],
-    ["Claude (texte, vision, raisonnement)", Boolean(serverEnv.anthropicKey()), serverEnv.anthropicKey() ? `Modèle ${serverEnv.anthropicModel()}` : "ANTHROPIC_API_KEY absente — fonctions IA désactivées"],
+    [
+      "IA texte & vision (brief, concepts, styliste…)",
+      serverEnv.textProvider() !== "none",
+      serverEnv.textProvider() === "anthropic"
+        ? `Claude · ${serverEnv.anthropicModel()}`
+        : serverEnv.textProvider() === "gemini"
+          ? `Gemini · ${serverEnv.geminiTextModel()}`
+          : "Aucune clé (GEMINI_API_KEY ou ANTHROPIC_API_KEY) — fonctions IA désactivées",
+    ],
     ["Rendus photo IA", img.configured, img.configured ? `${img.provider} · ${img.model}` : `Clé ${img.provider === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY"} absente (optionnel)`],
   ];
   const n = (x: number) => x.toLocaleString("fr-FR");

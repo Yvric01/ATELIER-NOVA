@@ -26,7 +26,7 @@ Conception de l'idée jusqu'au dossier technique, pour un administrateur et 2 à
 - **Les dessins à plat sont paramétriques** (générés à partir d'une spécification structurée) : précis, éditables zone par zone, mais ce sont des dessins de style, **pas des patrons industriels**.
 - **Vue de profil** : le moteur dessine la face et le dos ; le profil est décrit par l'IA (note de vue de profil) et peut être visualisé par un rendu photo IA.
 - **Rendus photo IA** : visualisations de présentation (non contractuelles), désactivées tant qu'aucune clé image n'est configurée — le reste de l'application fonctionne sans.
-- **Aucune donnée simulée** : sans `ANTHROPIC_API_KEY`, les boutons IA renvoient un message explicite ; rien n'est inventé côté interface.
+- **Aucune donnée simulée** : sans clé IA (`GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`), les boutons IA renvoient un message explicite ; rien n'est inventé côté interface.
 - **Grammages, références fournisseurs, tolérances** : jamais inventés ; affichés comme fourchettes indicatives ou « à confirmer ».
 
 ---
@@ -46,7 +46,7 @@ Conception de l'idée jusqu'au dossier technique, pour un administrateur et 2 à
 
 ### 2. Variables d'environnement
 
-Copiez `.env.example` en `.env.local` (local) ou renseignez-les chez l'hébergeur. Indispensables : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `STUDIO_OWNER_EMAIL`, `ANTHROPIC_API_KEY`. Optionnel : `GEMINI_API_KEY` (ou `OPENAI_API_KEY` + `IMAGE_PROVIDER=openai`) pour les rendus photo.
+Copiez `.env.example` en `.env.local` (local) ou renseignez-les chez l'hébergeur. Indispensables : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `STUDIO_OWNER_EMAIL`, et une clé IA : **`GEMINI_API_KEY`** (gratuite, [aistudio.google.com/apikey](https://aistudio.google.com/apikey), quotas limités) ou `ANTHROPIC_API_KEY` (Claude, payant à l'usage). Si les deux sont présentes, Claude est utilisé sauf `TEXT_PROVIDER=gemini`. La même clé Gemini sert aux rendus photo (le modèle d'image peut exiger la facturation Google) ; alternative : `OPENAI_API_KEY` + `IMAGE_PROVIDER=openai`.
 
 Les clés sans préfixe `NEXT_PUBLIC_` ne quittent jamais le serveur.
 

@@ -4,6 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { serverEnv } from "@/lib/env";
 import { HttpError } from "@/lib/auth";
+import { callGemini } from "./gemini-text";
 
 let client: Anthropic | null = null;
 export function anthropic() {
@@ -11,7 +12,7 @@ export function anthropic() {
   if (!apiKey) {
     throw new HttpError(
       503,
-      "L'IA n'est pas configurée : ajoutez ANTHROPIC_API_KEY dans les variables d'environnement du serveur.",
+      "L'IA n'est pas configurée : ajoutez GEMINI_API_KEY (gratuit) ou ANTHROPIC_API_KEY dans les variables d'environnement du serveur.",
     );
   }
   client ??= new Anthropic({ apiKey, maxRetries: 2, timeout: 280_000 });
@@ -34,6 +35,8 @@ export interface StructuredCall<S extends z.ZodType> {
 export interface StructuredResult<T> {
   data: T;
   model: string;
+  /** Fournisseur ayant répondu (journalisation des coûts). */
+  provider: string;
   usage: Record<string, unknown>;
 }
 
@@ -43,6 +46,18 @@ export interface StructuredResult<T> {
  * modèle principal décline la requête.
  */
 export async function callStructured<S extends z.ZodType>(call: StructuredCall<S>): Promise<StructuredResult<z.infer<S>>> {
+  const provider = serverEnv.textProvider();
+  if (provider === "gemini") return callGemini(call);
+  if (provider === "none") {
+    throw new HttpError(
+      503,
+      "L'IA n'est pas configurée : ajoutez GEMINI_API_KEY (gratuit) ou ANTHROPIC_API_KEY dans les variables d'environnement du serveur.",
+    );
+  }
+  return callClaude(call);
+}
+
+async function callClaude<S extends z.ZodType>(call: StructuredCall<S>): Promise<StructuredResult<z.infer<S>>> {
   const model = serverEnv.anthropicModel();
   const system: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: call.system }];
   if (call.cachedContext) system.push({ type: "text", text: call.cachedContext, cache_control: { type: "ephemeral" } });
@@ -74,6 +89,7 @@ export async function callStructured<S extends z.ZodType>(call: StructuredCall<S
   return {
     data: response.parsed_output as z.infer<S>,
     model: response.model,
+    provider: "anthropic",
     usage: response.usage as unknown as Record<string, unknown>,
   };
 }
