@@ -78,6 +78,23 @@ function List({ items, ordered }: { items: string[]; ordered?: boolean }) {
   );
 }
 
+function Header({ name, styleNumber, date }: { name: string; styleNumber: string; date: string }) {
+  return (
+    <View style={s.header} fixed>
+      <Text>{clean(`ATELIER NOVA — Dossier technique — ${name}`)}</Text>
+      <Text>{clean(`${styleNumber} · ${date}`)}</Text>
+    </View>
+  );
+}
+function Footer() {
+  return (
+    <View style={s.footer} fixed>
+      <Text>{clean("Document de travail — ne remplace ni un patron industriel ni un prototype physique.")}</Text>
+      <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
+    </View>
+  );
+}
+
 export interface PdfInput {
   project: { name: string; category: string; season: string; status: string };
   conceptTitle: string | null;
@@ -90,23 +107,11 @@ export interface PdfInput {
 
 function TechpackDoc({ project, conceptTitle, versionLabel, tp, spec, front, back }: PdfInput) {
   const date = new Date().toLocaleDateString("fr-FR", { dateStyle: "long" });
-  const Header = () => (
-    <View style={s.header} fixed>
-      <Text>{clean(`ATELIER NOVA — Dossier technique — ${project.name}`)}</Text>
-      <Text>{clean(`${tp.styleNumber} · ${date}`)}</Text>
-    </View>
-  );
-  const Footer = () => (
-    <View style={s.footer} fixed>
-      <Text>{clean("Document de travail — ne remplace ni un patron industriel ni un prototype physique.")}</Text>
-      <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
-    </View>
-  );
   const zones = describeZones(spec);
   return (
     <Document title={clean(`Dossier technique — ${project.name}`)} author="Atelier Nova" creator="Atelier Nova">
       <Page size="A4" style={s.page}>
-        <Header />
+        <Header name={project.name} styleNumber={tp.styleNumber} date={date} />
         <Text style={s.eyebrow}>Dossier technique · {clean(tp.styleNumber)}</Text>
         <Text style={s.h1}>{clean(project.name)}</Text>
         <Text style={s.muted}>{clean(`${project.category} · ${project.season} · ${project.status}${conceptTitle ? ` · Concept « ${conceptTitle} »` : ""}${versionLabel ? ` · ${versionLabel}` : ""}`)}</Text>

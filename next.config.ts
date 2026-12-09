@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
   // Application privée entièrement dynamique (session par utilisateur) :
   // pas de Cache Components, chaque page est rendue à la demande.
   serverExternalPackages: ["@react-pdf/renderer"],
+  // Tailwind CSS v4 compilé par Turbopack
+  turbopack: {
+    rules: {
+      "*.css": { loaders: ["@tailwindcss/turbopack"] },
+    },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -67,8 +67,11 @@ export function Editor({ project, editable, base, palette, materials, logos, sou
     try {
       const raw = localStorage.getItem(draftKey);
       if (raw && raw !== baseJson) {
+        // Synchronisation avec un stockage externe (localStorage), impossible pendant le rendu serveur
+        /* eslint-disable react-hooks/set-state-in-effect */
         reset(normalizeSpec(JSON.parse(raw)));
         setRestored(true);
+        /* eslint-enable react-hooks/set-state-in-effect */
       }
     } catch { /* brouillon illisible ignoré */ }
   }, [draftKey, baseJson, reset]);
@@ -86,6 +89,16 @@ export function Editor({ project, editable, base, palette, materials, logos, sou
     window.addEventListener("beforeunload", fn);
     return () => window.removeEventListener("beforeunload", fn);
   }, [dirty, editable]);
+
+  /** Sélectionne ; si l'élément n'est visible que sur l'autre vue, bascule la vue. */
+  function select(next: Sel) {
+    setSel(next);
+    setTab("props");
+    if (next?.kind === "component") {
+      const c = spec.components.find((x) => x.id === next.id);
+      if (c && mode !== "both" && c.view !== mode) setMode(c.view);
+    }
+  }
 
   // ------------------------------------------------------------------ mutations
   const update = useCallback((fn: (s: DesignSpec) => DesignSpec, group?: string) => {
@@ -118,8 +131,7 @@ export function Editor({ project, editable, base, palette, materials, logos, sou
     if (TEXT_TYPES.includes(type)) c.text = type === "label" ? "NOVA" : "ATELIER";
     if (type === "logo_image") c.assetId = logos[0]?.id ?? null;
     update((s) => ({ ...s, components: [...s.components, c] }));
-    setSel({ kind: "component", id });
-    setTab("props");
+    select({ kind: "component", id });
   }
   function duplicateComponent(id: string) {
     const c = spec.components.find((x) => x.id === id);
@@ -157,9 +169,8 @@ export function Editor({ project, editable, base, palette, materials, logos, sou
     const el = (e.target as Element).closest("[data-component],[data-zone]");
     if (!el) return setSel(null);
     const comp = el.getAttribute("data-component");
-    if (comp) setSel({ kind: "component", id: comp });
-    else setSel({ kind: "zone", id: el.getAttribute("data-zone") as ZoneId });
-    setTab("props");
+    if (comp) select({ kind: "component", id: comp });
+    else select({ kind: "zone", id: el.getAttribute("data-zone") as ZoneId });
     void view;
   }
   const svgFor = useCallback((view: View, forExport = false) =>
@@ -173,10 +184,6 @@ export function Editor({ project, editable, base, palette, materials, logos, sou
 
   const selectedComp = sel?.kind === "component" ? spec.components.find((c) => c.id === sel.id) ?? null : null;
   const selectedZone = sel?.kind === "zone" ? spec.zones.find((z) => z.zone === sel.id) ?? null : null;
-  // Si le composant sélectionné n'est visible que sur l'autre vue, on bascule
-  useEffect(() => {
-    if (selectedComp && mode !== "both" && selectedComp.view !== mode) setMode(selectedComp.view);
-  }, [selectedComp, mode]);
 
   async function exportImage(kind: "png" | "svg") {
     const views: View[] = mode === "both" ? ["front", "back"] : [mode];
@@ -233,7 +240,7 @@ export function Editor({ project, editable, base, palette, materials, logos, sou
           <p className="mb-2 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-dim"><Layers3 className="size-3.5" /> Zones</p>
           <div className="space-y-0.5">
             {spec.zones.map((z) => (
-              <button key={z.zone} onClick={() => { setSel({ kind: "zone", id: z.zone }); setTab("props"); }}
+              <button key={z.zone} onClick={() => select({ kind: "zone", id: z.zone })}
                 className={cx("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px]", sel?.kind === "zone" && sel.id === z.zone ? "bg-panel-3 text-fg" : "text-muted hover:bg-panel-2 hover:text-fg")}>
                 <span className="size-4 shrink-0 rounded-sm ring-1 ring-white/15" style={{ background: z.color }} />
                 <span className="min-w-0 flex-1 truncate">{ZONE_LABELS[z.zone]}</span>
@@ -244,7 +251,7 @@ export function Editor({ project, editable, base, palette, materials, logos, sou
           <p className="mb-2 mt-5 text-[10px] uppercase tracking-[0.16em] text-dim">Éléments ({spec.components.length})</p>
           <div className="space-y-0.5">
             {spec.components.map((c) => (
-              <button key={c.id} onClick={() => { setSel({ kind: "component", id: c.id }); setTab("props"); }}
+              <button key={c.id} onClick={() => select({ kind: "component", id: c.id })}
                 className={cx("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px]", sel?.kind === "component" && sel.id === c.id ? "bg-panel-3 text-fg" : "text-muted hover:bg-panel-2 hover:text-fg")}>
                 <span className="size-2.5 shrink-0 rounded-full ring-1 ring-white/20" style={{ background: c.color }} />
                 <span className="min-w-0 flex-1 truncate">{COMPONENT_LABELS[c.type]}{c.text ? ` « ${c.text} »` : ""}</span>

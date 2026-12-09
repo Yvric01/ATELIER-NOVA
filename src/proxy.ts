@@ -12,7 +12,10 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
+  if (!url || !key) {
+    // Configuration absente : on refuse plutôt que de laisser passer (fail-closed).
+    return new NextResponse("Configuration Supabase manquante (voir README).", { status: 503 });
+  }
 
   const supabase = createServerClient(url, key, {
     cookies: {

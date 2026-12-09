@@ -10,12 +10,14 @@ export function useHistory<T>(initial: T, limit = 120) {
   const lastGroup = useRef<{ key: string; at: number } | null>(null);
 
   const set = useCallback((updater: (prev: T) => T, group?: string) => {
+    // La décision de regroupement est prise hors du updater : celui-ci doit rester
+    // pur (React peut l'appeler deux fois en mode strict).
+    const now = Date.now();
+    const merge = Boolean(group && lastGroup.current?.key === group && now - lastGroup.current.at < 800);
+    lastGroup.current = group ? { key: group, at: now } : null;
     setState((s) => {
       const next = updater(s.present);
       if (next === s.present) return s;
-      const now = Date.now();
-      const merge = group && lastGroup.current?.key === group && now - lastGroup.current.at < 800;
-      lastGroup.current = group ? { key: group, at: now } : null;
       if (merge) return { ...s, present: next, future: [] };
       return { past: [...s.past, s.present].slice(-limit), present: next, future: [] };
     });

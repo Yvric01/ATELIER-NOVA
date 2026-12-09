@@ -31,9 +31,13 @@ export async function PATCH(req: Request, { params }: Ctx) {
 export async function DELETE(_req: Request, { params }: Ctx) {
   try {
     const { id } = await params;
-    await apiMember();
+    const session = await apiMember();
     const supabase = await createClient();
-    await getProject(supabase, id);
+    const project = await getProject(supabase, id);
+    // Même règle que la RLS : propriétaire ou administrateur, vérifiée AVANT toute suppression de fichier
+    if (project.owner_id !== session.userId && session.member.role !== "admin") {
+      return NextResponse.json({ error: "Suppression réservée au propriétaire du projet ou à l'administrateur." }, { status: 403 });
+    }
     // Supprime d'abord les fichiers du projet (le RLS stockage s'appuie sur le projet existant)
     const { data: assets } = await supabase.from("studio_assets").select("storage_path").eq("project_id", id);
     const paths = (assets ?? []).map((a) => a.storage_path as string);

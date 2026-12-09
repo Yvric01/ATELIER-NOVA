@@ -12,6 +12,7 @@ type Usage = { input_tokens?: number; output_tokens?: number; cache_read_input_t
 export default async function SettingsPage() {
   await requireAdmin();
   const supabase = await createClient();
+  // eslint-disable-next-line react-hooks/purity -- composant serveur rendu à chaque requête
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const [{ data: gens }, { data: members }, { count: projects }, { count: assets }] = await Promise.all([
     supabase.from("studio_generations").select("kind, provider, model, status, usage, created_by, created_at").gte("created_at", since).limit(5000),

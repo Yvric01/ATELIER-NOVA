@@ -28,12 +28,11 @@ export function StylistChat({ projectId, season, editable, messages, context }: 
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => setList(messages), [messages]);
   useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [list.length, busy]);
 
   async function send(msg = text) {
     if (!msg.trim() || busy) return;
-    const optimistic: Message = { id: `tmp-${Date.now()}`, project_id: projectId, role: "user", content: msg, meta: {}, created_at: new Date().toISOString() };
+    const optimistic: Message = { id: `tmp-${crypto.randomUUID()}`, project_id: projectId, role: "user", content: msg, meta: {}, created_at: new Date().toISOString() };
     setList((l) => [...l, optimistic]);
     setText("");
     setBusy(true);

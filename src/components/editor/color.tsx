@@ -29,8 +29,8 @@ export function ColorPicker({ value, onChange, palette, recent, label }: {
           <span className="absolute inset-0" style={{ background: value }} />
           <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
         </label>
-        <input value={value} onChange={(e) => /^#[0-9a-fA-F]{6}$/.test(e.target.value) && onChange(e.target.value)}
-          onBlur={(e) => (e.target.value = value)} defaultValue={value} key={value}
+        <input key={value} defaultValue={value} onChange={(e) => /^#[0-9a-fA-F]{6}$/.test(e.target.value) && onChange(e.target.value)}
+          onBlur={(e) => (e.target.value = value)}
           className="h-9 w-28 rounded-md border border-line-2 bg-panel-2 px-2.5 font-mono text-xs uppercase focus:border-accent/60 focus:outline-none" />
       </div>
       {row("Palette du concept", palette)}

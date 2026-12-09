@@ -286,6 +286,7 @@ function mergeLoose(fallback: DesignSpec, raw: Partial<DesignSpec>): DesignSpec 
   return {
     ...fallback,
     fit: pick(raw.fit, (x) => ["slim", "regular", "relaxed", "oversized"].includes(x as string), fallback.fit),
+    adjust: pick(raw.adjust, isObj, fallback.adjust),
     top: pick(raw.top, isObj, fallback.top),
     bottom: pick(raw.bottom, isObj, fallback.bottom),
     headwear: pick(raw.headwear, isObj, fallback.headwear),
