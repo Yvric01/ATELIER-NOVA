@@ -17,11 +17,32 @@ export function errorResponse(err: unknown) {
     return NextResponse.json({ error: "Limite de débit Anthropic atteinte, réessayez dans un instant." }, { status: 429 });
   }
   if (err instanceof Anthropic.APIError) {
-    return NextResponse.json({ error: `Erreur du service IA (${err.status ?? "réseau"}).` }, { status: 502 });
+    return NextResponse.json({ error: describeAnthropicError(err) }, { status: 502 });
   }
   console.error(err);
   const message = err instanceof Error ? err.message : "Erreur inattendue";
   return NextResponse.json({ error: message }, { status: 500 });
+}
+
+/**
+ * Message d'erreur Anthropic lisible. Le texte renvoyé par l'API ne contient
+ * pas de secret (jamais la clé) : on le transmet pour que l'administrateur
+ * sache quoi corriger (crédit, modèle, paramètre…).
+ */
+function describeAnthropicError(err: InstanceType<typeof Anthropic.APIError>): string {
+  const body = err.error as { error?: { message?: string } } | undefined;
+  const detail = (body?.error?.message ?? "").slice(0, 300);
+  if (/credit balance/i.test(detail)) {
+    return "Crédit Anthropic insuffisant : ajoutez du crédit dans console.anthropic.com › Billing, puis réessayez.";
+  }
+  if (err.status === 404) {
+    return `Modèle IA indisponible pour ce compte (${serverEnvModel()}). ${detail}`.trim();
+  }
+  return `Erreur du service IA (${err.status ?? "réseau"})${detail ? ` : ${detail}` : "."}`;
+}
+
+function serverEnvModel() {
+  return process.env.ANTHROPIC_MODEL?.trim() || "claude-opus-5-5";
 }
 
 export async function readJson<T>(req: Request): Promise<T> {
