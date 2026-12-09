@@ -28,6 +28,7 @@ export const ProjectUpdate = z.object({
   season: z.enum(ids(SEASONS)).optional(),
   status: z.enum(ids(PROJECT_STATUSES)).optional(),
   is_archived: z.boolean().optional(),
+  collection_id: z.string().uuid().nullable().optional(),
   brief: BriefSchema.optional(),
 });
 

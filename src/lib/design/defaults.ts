@@ -176,15 +176,15 @@ export function defaultSpec(category: CategoryId, baseColor = "#2b2b2e"): Design
   spec.zones = activeZones(spec).map((z) => defaultZoneStyle(category, z, baseColor));
   if (category === "cargo") {
     spec.components.push(
-      comp("p1", "pocket", "thigh_right", "front", baseColor, "cargo"),
-      comp("p2", "pocket", "thigh_left", "front", baseColor, "cargo"),
+      makeComponent("p1", "pocket", "thigh_right", "front", baseColor, "cargo"),
+      makeComponent("p2", "pocket", "thigh_left", "front", baseColor, "cargo"),
     );
   }
-  if (category === "hoodie") spec.components.push(comp("p1", "pocket", "kangaroo", "front", baseColor, "kangaroo"));
+  if (category === "hoodie") spec.components.push(makeComponent("p1", "pocket", "kangaroo", "front", baseColor, "kangaroo"));
   return spec;
 }
 
-function comp(
+export function makeComponent(
   id: string,
   type: DesignComponent["type"],
   placement: DesignComponent["placement"],
