@@ -4,10 +4,12 @@ import { useRouter } from "next/navigation";
 import { PROJECT_CATEGORIES, PROJECT_STATUSES, SEASONS } from "@/lib/constants";
 import { Button, Field, Input, Modal, Select, Textarea, api, useToast } from "./ui";
 
-export function NewProjectDialog({ open, onClose, collections }: { open: boolean; onClose: () => void; collections: { id: string; name: string }[] }) {
+export function NewProjectDialog({ open, onClose, collections, defaultCollection = "", defaultSeason = "autumn" }: {
+  open: boolean; onClose: () => void; collections: { id: string; name: string }[]; defaultCollection?: string; defaultSeason?: string;
+}) {
   const router = useRouter();
   const toast = useToast();
-  const [form, setForm] = useState({ name: "", description: "", category: "hoodie", season: "autumn", status: "idea", collectionId: "" });
+  const [form, setForm] = useState({ name: "", description: "", category: "hoodie", season: defaultSeason, status: "idea", collectionId: defaultCollection });
   const [loading, setLoading] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   async function submit(e: React.FormEvent) {

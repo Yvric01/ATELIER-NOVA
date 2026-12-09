@@ -26,6 +26,7 @@ export const serverEnv = {
   dailyAiLimit: () => Number(optional("AI_DAILY_LIMIT") ?? "60"),
   dailyImageLimit: () => Number(optional("IMAGE_DAILY_LIMIT") ?? "30"),
   siteUrl: () => optional("NEXT_PUBLIC_SITE_URL"),
+  maxCollaborators: () => Number(optional("MAX_COLLABORATORS") ?? "3"),
 };
 
 function required(name: string): string {

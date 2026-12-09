@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { callStructured } from "./anthropic";
 import { STUDIO_SYSTEM, materialsContext, seasonDirective, specGuide } from "./prompts";
 import {
-  BriefAnalysisSchema, CollectionOutputSchema, ConceptsOutputSchema, MaterialComparisonSchema,
+  BriefAnalysisSchema, CollectionOutputSchema, CollectionReviewSchema, ConceptsOutputSchema, MaterialComparisonSchema,
   MaterialRecommendationSchema, StylistReplySchema, TechPackSchema, VariantOutputSchema,
   type BriefAnalysis,
 } from "./schemas";
@@ -247,6 +247,33 @@ SPEC VALIDÉE (source de vérité, choisie par le créateur) :
 ${JSON.stringify(spec)}
 
 Rédige le dossier technique complet : présentation, pièces/parties, matières (composition, grammage souhaité, usage), couleurs, coutures, fermetures et fournitures, tableau de mesures (tailles XS à XL pour un vêtement ; dimensions principales pour un accessoire), étapes de montage, nomenclature (BOM), étiquetage, contrôles qualité, et liste des informations à confirmer avec le fabricant.`,
+      },
+    ],
+  });
+}
+
+export async function reviewCollection(
+  materials: Material[],
+  collection: { name: string; season: string; brief: string | null; identity: unknown },
+  products: { name: string; category: string; spec: DesignSpec | null; description: string | null }[],
+) {
+  return callStructured({
+    system: STUDIO_SYSTEM,
+    cachedContext: ctx(materials),
+    effort: "medium",
+    maxTokens: 8000,
+    schema: CollectionReviewSchema,
+    content: [
+      {
+        type: "text",
+        text: `Évalue la COHÉRENCE de cette collection (couleurs, matières, coupes, identité visuelle, détails, finitions) et la pertinence pour la saison.
+Collection : ${collection.name}
+${seasonDirective(collection.season)}
+Brief : ${collection.brief ?? "—"}
+Identité déclarée : ${JSON.stringify(collection.identity)}
+
+Produits :
+${products.map((p) => `- ${p.name} (${categoryLabel(p.category)}) : ${p.description ?? ""}\n  Spec : ${p.spec ? JSON.stringify(p.spec) : "aucun prototype"}`).join("\n")}`,
       },
     ],
   });

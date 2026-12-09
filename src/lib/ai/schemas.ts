@@ -152,3 +152,11 @@ export const TechPackSchema = z.object({
   disclaimers: z.array(z.string()),
 });
 export type TechPack = z.infer<typeof TechPackSchema>;
+
+export const CollectionReviewSchema = z.object({
+  summary: z.string().describe("Appréciation globale de la cohérence"),
+  strengths: z.array(z.string()),
+  issues: z.array(z.object({ product: z.string(), issue: z.string(), suggestion: z.string() })).describe("Écarts à l'identité commune ; liste vide s'il n'y en a pas"),
+  missingPieces: z.array(z.string()).describe("Pièces qui renforceraient la collection"),
+});
+export type CollectionReview = z.infer<typeof CollectionReviewSchema>;

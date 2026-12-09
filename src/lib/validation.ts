@@ -33,3 +33,22 @@ export const ProjectUpdate = z.object({
 });
 
 export const uuid = z.string().uuid();
+
+const list = z.array(z.string().trim().max(200)).max(20).default([]);
+const gsm = z.number().int().min(10).max(2000).nullable().optional();
+export const MaterialInput = z.object({
+  name: z.string().trim().min(2).max(120),
+  category: z.string().trim().min(2).max(60),
+  composition: z.string().trim().min(2).max(300),
+  weight_min_gsm: gsm,
+  weight_max_gsm: gsm,
+  weight_note: z.string().max(500).nullable().optional(),
+  texture: z.string().max(300).nullable().optional(),
+  properties: list, pros: list, cons: list, uses: list,
+  seasons: z.array(z.enum(["spring", "summer", "autumn", "winter", "mid_season", "permanent"])).default([]),
+  care: z.string().max(500).nullable().optional(),
+  sustainability: z.string().max(500).nullable().optional(),
+  swatch_color: z.string().max(7).default("#777777"),
+  pattern: z.string().max(20).default("solid"),
+});
+
